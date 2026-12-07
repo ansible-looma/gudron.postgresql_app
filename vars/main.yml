@@ -1,0 +1,11 @@
+---
+# Internal variables — do not override directly; use the public
+# interface from defaults/main.yml instead.
+
+# PostgreSQL major versions the role can install. The presence of a
+# version in this list also defines the supported set for validation.
+postgresql_app__supported_versions:
+  - 16
+  - 17
+  - 18
+  - 19
