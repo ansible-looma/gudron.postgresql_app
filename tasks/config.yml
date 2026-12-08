@@ -1,7 +1,7 @@
 ---
 - name: 'Config : Check that the generated configuration files exist'
   ansible.builtin.stat:
-    path: "{{ postgresql_config_dest }}/{{ item }}"
+    path: "{{ postgresql_app_config_dest }}/{{ item }}"
   register: postgresql_app__config_files
   loop:
     - postgresql.conf
@@ -15,8 +15,8 @@
       - item.stat.isreg
     fail_msg: >-
       Configuration file '{{ item.item }}' not found in
-      '{{ postgresql_config_dest }}'. Run the gudron.postgresql_config role
-      first — postgresql_config_dest must point to its output directory.
+      '{{ postgresql_app_config_dest }}'. Run the gudron.postgresql_config role
+      first — postgresql_app_config_dest must point to its output directory.
     quiet: true
   loop: "{{ postgresql_app__config_files.results }}"
   loop_control:
@@ -24,7 +24,7 @@
 
 - name: 'Config : Read the generated postgresql.conf'
   ansible.builtin.slurp:
-    src: "{{ postgresql_config_dest }}/postgresql.conf"
+    src: "{{ postgresql_app_config_dest }}/postgresql.conf"
   register: postgresql_app__postgresql_conf
   become: true
 
@@ -48,8 +48,8 @@
 
 - name: 'Config : Deploy postgresql.conf into the cluster configuration directory'
   ansible.builtin.copy:
-    src: "{{ postgresql_config_dest }}/postgresql.conf"
-    dest: "/etc/postgresql/{{ postgresql_version }}/main/postgresql.conf"
+    src: "{{ postgresql_app_config_dest }}/postgresql.conf"
+    dest: "/etc/postgresql/{{ postgresql_app_version }}/main/postgresql.conf"
     remote_src: true
     owner: postgres
     group: postgres
@@ -59,8 +59,8 @@
 
 - name: 'Config : Deploy pg_hba.conf into the cluster configuration directory'
   ansible.builtin.copy:
-    src: "{{ postgresql_config_dest }}/pg_hba.conf"
-    dest: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    src: "{{ postgresql_app_config_dest }}/pg_hba.conf"
+    dest: "/etc/postgresql/{{ postgresql_app_version }}/main/pg_hba.conf"
     remote_src: true
     owner: postgres
     group: postgres

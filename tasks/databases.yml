@@ -9,7 +9,7 @@
     state: present
   become: true
   become_user: postgres
-  loop: "{{ postgresql_users }}"
+  loop: "{{ postgresql_app_users }}"
   loop_control:
     label: "{{ item.name }}"
   no_log: true
@@ -24,7 +24,7 @@
     state: present
   become: true
   become_user: postgres
-  loop: "{{ postgresql_databases }}"
+  loop: "{{ postgresql_app_databases }}"
   loop_control:
     label: "{{ item.name | default(item) }}"
 
@@ -39,7 +39,7 @@
   become: true
   become_user: postgres
   loop: >-
-    {{ postgresql_users
+    {{ postgresql_app_users
        | selectattr('databases', 'defined')
        | subelements('databases') }}
   loop_control:

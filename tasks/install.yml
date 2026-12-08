@@ -2,8 +2,8 @@
 - name: 'Install : Install PostgreSQL server and client packages'
   ansible.builtin.apt:
     name: >-
-      {{ ['postgresql-' ~ postgresql_version,
-          'postgresql-client-' ~ postgresql_version,
+      {{ ['postgresql-' ~ postgresql_app_version,
+          'postgresql-client-' ~ postgresql_app_version,
           'python3-psycopg2']
          + postgresql_app_extra_packages }}
     state: present
@@ -23,10 +23,10 @@
   become: true
 
 - name: 'Install : Create the main cluster when it does not exist'
-  ansible.builtin.command: pg_createcluster {{ postgresql_version }} main
+  ansible.builtin.command: pg_createcluster {{ postgresql_app_version }} main
   become: true
   changed_when: true
   when: >-
     postgresql_app__clusters.stdout_lines
-    | select('match', '^' ~ postgresql_version ~ '\s+main\s')
+    | select('match', '^' ~ postgresql_app_version ~ '\s+main\s')
     | list | length == 0

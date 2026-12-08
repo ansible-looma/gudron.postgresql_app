@@ -2,9 +2,9 @@
 - name: 'Preflight : Assert that the PostgreSQL major version is supported'
   ansible.builtin.assert:
     that:
-      - postgresql_version | int in postgresql_app__supported_versions
+      - postgresql_app_version | int in postgresql_app__supported_versions
     fail_msg: >-
-      Unsupported postgresql_version '{{ postgresql_version }}'.
+      Unsupported postgresql_app_version '{{ postgresql_app_version }}'.
       Supported major versions:
       {{ postgresql_app__supported_versions | map('string') | join(', ') }}.
     quiet: true
@@ -22,17 +22,17 @@
 - name: 'Preflight : Assert that variable types are correct'
   ansible.builtin.assert:
     that:
-      - postgresql_config_dest is string and postgresql_config_dest | length > 0
-      - postgresql_databases is sequence and postgresql_databases is not string
-      - postgresql_users is sequence and postgresql_users is not string
+      - postgresql_app_config_dest is string and postgresql_app_config_dest | length > 0
+      - postgresql_app_databases is sequence and postgresql_app_databases is not string
+      - postgresql_app_users is sequence and postgresql_app_users is not string
       - >-
         postgresql_app_extra_packages is sequence
         and postgresql_app_extra_packages is not string
       - postgresql_app_repo_key_url is string
       - postgresql_app_repo_url is string
     fail_msg: >-
-      Invalid variable types. postgresql_config_dest must be a non-empty
-      string, postgresql_databases / postgresql_users /
+      Invalid variable types. postgresql_app_config_dest must be a non-empty
+      string, postgresql_app_databases / postgresql_app_users /
       postgresql_app_extra_packages must be lists,
       postgresql_app_repo_key_url / postgresql_app_repo_url must be strings.
     quiet: true
@@ -43,10 +43,10 @@
       - item is string or item is mapping
       - item is string or item.name is defined
     fail_msg: >-
-      Invalid database definition: each entry of postgresql_databases must
-      be either a database name or a map with at least the 'name' key.
+      Invalid database definition: each entry of postgresql_app_databases
+      must be either a database name or a map with at least the 'name' key.
     quiet: true
-  loop: "{{ postgresql_databases }}"
+  loop: "{{ postgresql_app_databases }}"
   loop_control:
     label: "{{ item.name | default(item) }}"
 
@@ -62,11 +62,11 @@
     fail_msg: >-
       Invalid user definition (user
       '{{ item.name | default('<unnamed>') }}'): each entry of
-      postgresql_users must be a map with a non-empty 'name' and a non-empty
-      string 'password'. Supply passwords from ansible-vault, never in plain
-      text.
+      postgresql_app_users must be a map with a non-empty 'name' and a
+      non-empty string 'password'. Supply passwords from ansible-vault,
+      never in plain text.
     quiet: true
-  loop: "{{ postgresql_users }}"
+  loop: "{{ postgresql_app_users }}"
   loop_control:
     label: "{{ item.name | default('<unnamed>') }}"
   no_log: true
