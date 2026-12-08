@@ -1,0 +1,7 @@
+---
+# No external roles are required.
+roles: []
+
+collections:
+  - name: community.postgresql
+    version: '5.1.4'

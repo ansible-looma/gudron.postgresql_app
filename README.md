@@ -47,6 +47,40 @@ are rejected by validation.
   the role's database/user tasks, which connect through the local unix
   socket as the `postgres` OS user (peer authentication).
 
+## Installing dependencies
+
+The role repository ships a `requirements.yml` file (in the root of
+the repository) that pins the exact dependency versions the role is
+developed and tested against: the collection `community.postgresql`
+(`5.1.4`). No external roles are required.
+
+Dependencies are not installed automatically when the role is
+installed; install them before running the role:
+
+```bash
+ansible-galaxy role install -r requirements.yml
+ansible-galaxy collection install -r requirements.yml
+```
+
+The repository also ships a `Makefile` that automates installation
+into the local `roles/` and `collections/` directories:
+
+  * `make update` - cleans and installs both roles and collections
+    (an umbrella target for the two targets below);
+  * `make update_roles` - removes the local `roles/` content and
+    installs the roles declared in `requirements.yml` into `roles/`
+    (if no `roles:` section is declared, the target is a no-op);
+  * `make update_collections` - removes the local `collections/`
+    content and installs the collections declared in
+    `requirements.yml` into `collections/` (if no `collections:`
+    section is declared, the target is a no-op);
+  * `make clean_roles` / `make clean_collections` - remove the
+    local `roles/` / `collections/` content without installing
+    anything.
+
+The `roles/` and `collections/` directories are excluded from
+version control via `.gitignore`.
+
 ## Role variables
 
 ### Core
