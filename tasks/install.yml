@@ -1,0 +1,32 @@
+---
+- name: 'Install : Install PostgreSQL server and client packages'
+  ansible.builtin.apt:
+    name: >-
+      {{ ['postgresql-' ~ postgresql_version,
+          'postgresql-client-' ~ postgresql_version,
+          'python3-psycopg2']
+         + postgresql_app_extra_packages }}
+    state: present
+    update_cache: true
+  become: true
+  register: postgresql_app__install
+  retries: 10
+  delay: 15
+  until: postgresql_app__install is succeeded
+
+# The postgresql-<version> package auto-creates a 'main' cluster via
+# pg_createcluster; only verify its state instead of re-initializing.
+- name: 'Install : Check for existing PostgreSQL clusters'
+  ansible.builtin.command: pg_lsclusters --no-header
+  register: postgresql_app__clusters
+  changed_when: false
+  become: true
+
+- name: 'Install : Create the main cluster when it does not exist'
+  ansible.builtin.command: pg_createcluster {{ postgresql_version }} main
+  become: true
+  changed_when: true
+  when: >-
+    postgresql_app__clusters.stdout_lines
+    | select('match', '^' ~ postgresql_version ~ '\s+main\s')
+    | list | length == 0

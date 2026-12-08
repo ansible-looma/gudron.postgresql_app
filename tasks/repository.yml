@@ -1,0 +1,38 @@
+---
+- name: 'Repository : Install apt prerequisites'
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      # Required by the apt_repository module for keyring handling.
+      - gpg
+    state: present
+    update_cache: true
+  become: true
+
+- name: 'Repository : Ensure the apt keyrings directory exists'
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+
+- name: 'Repository : Download the PGDG repository signing key'
+  ansible.builtin.get_url:
+    url: "{{ postgresql_app_repo_key_url }}"
+    dest: /etc/apt/keyrings/postgresql.asc
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+- name: 'Repository : Add the PGDG apt repository'
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/postgresql.asc]
+      {{ postgresql_app_repo_url }}
+      {{ ansible_distribution_release }}-pgdg main
+    filename: postgresql-pgdg
+    state: present
+  become: true

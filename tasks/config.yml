@@ -1,0 +1,73 @@
+---
+- name: 'Config : Check that the generated configuration files exist'
+  ansible.builtin.stat:
+    path: "{{ postgresql_config_dest }}/{{ item }}"
+  register: postgresql_app__config_files
+  loop:
+    - postgresql.conf
+    - pg_hba.conf
+  become: true
+
+- name: 'Config : Assert that the generated configuration files exist'
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: >-
+      Configuration file '{{ item.item }}' not found in
+      '{{ postgresql_config_dest }}'. Run the gudron.postgresql_config role
+      first — postgresql_config_dest must point to its output directory.
+    quiet: true
+  loop: "{{ postgresql_app__config_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: 'Config : Read the generated postgresql.conf'
+  ansible.builtin.slurp:
+    src: "{{ postgresql_config_dest }}/postgresql.conf"
+  register: postgresql_app__postgresql_conf
+  become: true
+
+# Debian clusters keep data outside the configuration directory, so the
+# deployed postgresql.conf must point at the data directory and at the
+# pg_hba.conf / pg_ident.conf files explicitly.
+- name: 'Config : Assert that postgresql.conf contains the Debian cluster settings'
+  ansible.builtin.assert:
+    that:
+      - conf_content is regex('(?m)^\s*data_directory\s*=')
+      - conf_content is regex('(?m)^\s*hba_file\s*=')
+      - conf_content is regex('(?m)^\s*ident_file\s*=')
+    fail_msg: >-
+      The generated postgresql.conf lacks the settings a Debian-style
+      cluster needs (data_directory, hba_file, ident_file). Pass them via
+      postgresql_config_parameters when calling gudron.postgresql_config
+      — the wrapper role gudron.postgresql sets them automatically.
+    quiet: true
+  vars:
+    conf_content: "{{ postgresql_app__postgresql_conf['content'] | b64decode }}"
+
+- name: 'Config : Deploy postgresql.conf into the cluster configuration directory'
+  ansible.builtin.copy:
+    src: "{{ postgresql_config_dest }}/postgresql.conf"
+    dest: "/etc/postgresql/{{ postgresql_version }}/main/postgresql.conf"
+    remote_src: true
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  become: true
+  notify: Restart postgresql
+
+- name: 'Config : Deploy pg_hba.conf into the cluster configuration directory'
+  ansible.builtin.copy:
+    src: "{{ postgresql_config_dest }}/pg_hba.conf"
+    dest: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    remote_src: true
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  become: true
+  notify: Reload postgresql
+
+# Apply pending restarts/reloads before connecting to the server.
+- name: 'Config : Apply pending configuration changes'
+  ansible.builtin.meta: flush_handlers

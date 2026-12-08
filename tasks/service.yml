@@ -1,0 +1,7 @@
+---
+- name: 'Service : Ensure the postgresql service is enabled and running'
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+  become: true
